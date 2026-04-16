@@ -16,14 +16,14 @@ export async function renderPlist({ node, bin, logDir }) {
     .replaceAll('__LOGDIR__', logDir);
 }
 
-export async function installLaunchd({ home }) {
+export async function installLaunchd({ home, bin } = {}) {
   const plistPath = path.join(home, 'Library', 'LaunchAgents', 'com.claude-sandbox.plist');
   const logDir = path.join(home, '.claude-sandbox', 'logs');
   const node = process.execPath;
-  const bin = path.join(home, '.claude-sandbox', 'app', 'bin', 'claude-sandbox.js');
+  const resolvedBin = bin || process.argv[1];
   await fs.mkdir(path.dirname(plistPath), { recursive: true });
   await fs.mkdir(logDir, { recursive: true });
-  await fs.writeFile(plistPath, await renderPlist({ node, bin, logDir }));
+  await fs.writeFile(plistPath, await renderPlist({ node, bin: resolvedBin, logDir }));
   try { await exec('launchctl', ['unload', plistPath]); } catch {}
   await exec('launchctl', ['load', plistPath]);
 }

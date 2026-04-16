@@ -72,3 +72,27 @@ test('POST /sessions/register then GET /sessions', async () => {
     assert.equal(list.body.sessions[0].sessionId, 'abc');
   });
 });
+
+test('POST /check accepts snake_case from real Claude Code hooks', async () => {
+  const home = await tmpHome();
+  await withServer(home, async (base) => {
+    const r = await jsonReq(`${base}/check`, {
+      method: 'POST',
+      body: JSON.stringify({ session_id: 's', tool_name: 'Bash', tool_input: { command: 'ls /tmp' } })
+    });
+    assert.equal(r.body.decision, 'allow');
+  });
+});
+
+test('POST /sessions/register accepts snake_case', async () => {
+  const home = await tmpHome();
+  await withServer(home, async (base) => {
+    await jsonReq(`${base}/sessions/register`, {
+      method: 'POST',
+      body: JSON.stringify({ session_id: 'abc', cwd: '/tmp', pid: 42 })
+    });
+    const list = await jsonReq(`${base}/sessions`);
+    assert.equal(list.body.sessions.length, 1);
+    assert.equal(list.body.sessions[0].sessionId, 'abc');
+  });
+});

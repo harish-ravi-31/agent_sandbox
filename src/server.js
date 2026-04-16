@@ -52,8 +52,11 @@ export function createServer({ home } = {}) {
 
   app.post('/check', async (req, res) => {
     const config = await loadConfig({ home });
-    const { sessionId, tool, input } = req.body || {};
-    const result = evaluate(config, tool, input || {});
+    const body = req.body || {};
+    const tool = body.tool ?? body.tool_name;
+    const input = body.input ?? body.tool_input ?? {};
+    const sessionId = body.sessionId ?? body.session_id;
+    const result = evaluate(config, tool, input);
     if (result.decision !== 'ask') {
       await audit.append({ sessionId, tool, input, ...result });
       return res.json(result);
@@ -91,12 +94,25 @@ export function createServer({ home } = {}) {
   });
 
   app.post('/sessions/register', (req, res) => {
-    sessions.register(req.body);
-    res.json({ ok: true });
+    try {
+      const body = req.body || {};
+      const sessionId = body.sessionId ?? body.session_id;
+      sessions.register({
+        sessionId,
+        cwd: body.cwd,
+        pid: body.pid,
+        startedAt: body.startedAt
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
   });
 
   app.post('/sessions/deregister', (req, res) => {
-    sessions.deregister(req.body?.sessionId);
+    const body = req.body || {};
+    const sessionId = body.sessionId ?? body.session_id;
+    sessions.deregister(sessionId);
     res.json({ ok: true });
   });
 

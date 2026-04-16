@@ -28,7 +28,10 @@ export function createAudit(opts = {}) {
   async function recent(n = 100) {
     try {
       const raw = await fs.readFile(file, 'utf8');
-      return raw.trim().split('\n').slice(-n).map(l => JSON.parse(l));
+      return raw.trim().split('\n').slice(-n).map(l => {
+        try { return JSON.parse(l); }
+        catch { return { ts: 0, decision: 'unknown', reason: 'corrupt audit line' }; }
+      });
     } catch (err) {
       if (err.code === 'ENOENT') return [];
       throw err;

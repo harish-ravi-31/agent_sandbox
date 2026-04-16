@@ -27,3 +27,15 @@ test('rotate() archives when over threshold', async () => {
   const files = (await fs.readdir(dir)).filter(f => f.startsWith('audit.log'));
   assert.ok(files.some(f => f.endsWith('.1')));
 });
+
+test('recent() tolerates corrupt lines', async () => {
+  const home = await tmpHome();
+  const a = createAudit({ home });
+  await a.append({ sessionId: 's1', tool: 'Bash', decision: 'allow' });
+  const file = path.join(home, '.claude-sandbox', 'audit.log');
+  await fs.appendFile(file, 'this-is-not-json\n');
+  await a.append({ sessionId: 's1', tool: 'Write', decision: 'deny' });
+  const lines = await a.recent(10);
+  assert.equal(lines.length, 3);
+  assert.equal(lines[1].reason, 'corrupt audit line');
+});

@@ -2,7 +2,7 @@
 set -euo pipefail
 PORT="${CLAUDE_SANDBOX_PORT:-9876}"
 PAYLOAD="$(cat)"
-RESPONSE="$(curl -sS --max-time 3 -X POST \
+RESPONSE="$(curl -sS --connect-timeout 3 --max-time 130 -X POST \
   -H 'content-type: application/json' \
   --data "$PAYLOAD" \
   "http://127.0.0.1:$PORT/check" || true)"

@@ -146,9 +146,14 @@ async function refreshAudit() {
   const root = document.getElementById('audit');
   try {
     const { entries } = await api('/audit?n=50');
-    root.innerHTML = entries.slice().reverse().map(e =>
-      `<div class="${e.decision}">[${new Date(e.ts).toLocaleTimeString()}] ${e.sessionId} · ${e.tool} · ${e.decision} · ${e.reason}</div>`
-    ).join('');
+    root.innerHTML = '';
+    entries.slice().reverse().forEach(e => {
+      const line = document.createElement('div');
+      line.className = e.decision || '';
+      const ts = new Date(e.ts || 0).toLocaleTimeString();
+      line.textContent = `[${ts}] ${e.sessionId || '?'} · ${e.tool || '?'} · ${e.decision || '?'} · ${e.reason || ''}`;
+      root.appendChild(line);
+    });
   } catch { root.textContent = 'unreachable'; }
 }
 
