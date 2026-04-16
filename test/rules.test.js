@@ -63,8 +63,10 @@ test('Write outside any allowed folder is denied', () => {
   assert.match(r.reason, /outside allowed/i);
 });
 
-test('WebFetch to allowed domain is allowed', () => {
-  const r = evaluate(cfg(), 'WebFetch', { url: 'https://github.com/foo' });
+test('WebFetch to allowed domain is allowed when tool is enabled', () => {
+  const c = cfg();
+  c.tools.WebFetch = true;
+  const r = evaluate(c, 'WebFetch', { url: 'https://github.com/foo' });
   assert.equal(r.decision, 'allow');
 });
 
