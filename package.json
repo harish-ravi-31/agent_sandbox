@@ -1,0 +1,13 @@
+{
+  "name": "claude-sandbox",
+  "version": "0.1.0",
+  "description": "Local permission sandbox for Claude Code sessions",
+  "type": "module",
+  "bin": { "claude-sandbox": "bin/claude-sandbox.js" },
+  "scripts": {
+    "test": "node --test test/",
+    "start": "node bin/claude-sandbox.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "express": "^4.19.2" }
+}
