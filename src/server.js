@@ -1,11 +1,13 @@
 import express from 'express';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, saveConfig } from './lib/config.js';
 import { evaluate } from './lib/rules.js';
 import { createSessions } from './lib/sessions.js';
 import { createAudit } from './lib/audit.js';
 import { writeManagedBlock } from './lib/settings-block.js';
+import { clusters as clusterDefs } from './defaults.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -32,6 +34,17 @@ export function createServer({ home } = {}) {
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
+  });
+
+  app.get('/clusters', (req, res) => res.json(clusterDefs));
+
+  app.get('/suggestions', async (req, res) => {
+    const live = sessions.list().map(s => s.cwd).filter(Boolean);
+    const warnPath = path.join(home || os.homedir(), '.claude');
+    const warn = [warnPath];
+    const suggestions = Array.from(new Set([...live, ...warn]))
+      .map(p => ({ path: p, reason: warn.includes(p) ? 'contains credentials — block by default' : 'active session cwd' }));
+    res.json({ suggestions });
   });
 
   app.post('/check', async (req, res) => {

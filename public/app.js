@@ -1,4 +1,5 @@
 const state = { config: null };
+let clusterDefs = null;
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
@@ -9,6 +10,11 @@ async function api(path, opts) {
 async function loadConfig() {
   state.config = await api('/config');
   render();
+}
+
+async function loadClusters() {
+  clusterDefs = await api('/clusters');
+  renderClusters();
 }
 
 async function saveConfig() {
@@ -60,14 +66,43 @@ function renderFolders() {
   root.querySelectorAll('.folder-del').forEach(btn => {
     btn.onclick = () => { state.config.folders.splice(+btn.dataset.idx, 1); render(); };
   });
+  api('/suggestions').then(({ suggestions }) => {
+    const existing = new Set(state.config.folders.map(f => f.path));
+    const root = document.getElementById('folders');
+    suggestions.filter(s => !existing.has(s.path)).forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'folder';
+      row.style.opacity = 0.7;
+      row.innerHTML = `<code>${s.path}</code> <em>${s.reason}</em>
+        <button data-path="${s.path}" class="sug-add">+ add</button>`;
+      root.appendChild(row);
+    });
+    root.querySelectorAll('.sug-add').forEach(b => {
+      b.onclick = () => { state.config.folders.push({ path: b.dataset.path, write: false }); render(); };
+    });
+  }).catch(() => {});
 }
 
 function renderClusters() {
   const root = document.getElementById('clusters');
+  if (!root || !clusterDefs || !state.config) return;
   root.innerHTML = '';
-  const note = document.createElement('div');
-  note.textContent = 'Clusters UI populated in next task.';
-  root.appendChild(note);
+  for (const [key, def] of Object.entries(clusterDefs)) {
+    const enabled = state.config.clusters[key]?.enabled;
+    const box = document.createElement('div');
+    box.className = `cluster ${key}`;
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px">
+        <strong>${def.label}</strong>
+        <label style="margin-left:auto"><input type="checkbox" data-key="${key}" class="cluster-toggle" ${enabled?'checked':''}> allow all</label>
+      </div>
+      <ul>${def.commands.map(c => `<li><code>${c.cmd}</code> — <em>${c.desc}</em></li>`).join('')}</ul>
+    `;
+    root.appendChild(box);
+  }
+  root.querySelectorAll('.cluster-toggle').forEach(el => {
+    el.onchange = () => { state.config.clusters[el.dataset.key].enabled = el.checked; };
+  });
 }
 
 function renderAlwaysBlocked() {
@@ -129,4 +164,6 @@ document.getElementById('add-block').onclick = () => {
   if (p) { state.config.alwaysBlockCommands.push(p); document.getElementById('new-block').value=''; render(); }
 };
 
-loadConfig().then(() => { refreshSessions(); refreshAudit(); setInterval(refreshSessions, 2000); setInterval(refreshAudit, 3000); });
+loadConfig()
+  .then(loadClusters)
+  .then(() => { refreshSessions(); refreshAudit(); setInterval(refreshSessions, 2000); setInterval(refreshAudit, 3000); });
