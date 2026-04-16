@@ -164,6 +164,32 @@ document.getElementById('add-block').onclick = () => {
   if (p) { state.config.alwaysBlockCommands.push(p); document.getElementById('new-block').value=''; render(); }
 };
 
+let askOpen = null;
+async function pollPending() {
+  try {
+    const { items } = await api('/pending');
+    if (items.length && !askOpen) {
+      askOpen = items[0];
+      document.getElementById('ask-body').textContent =
+        `${askOpen.sessionId} · ${askOpen.tool} · ${JSON.stringify(askOpen.input)}`;
+      document.getElementById('ask-modal').style.display = 'flex';
+    } else if (!items.length && askOpen) {
+      askOpen = null;
+      document.getElementById('ask-modal').style.display = 'none';
+    }
+  } catch {}
+}
+async function resolveAsk(decision) {
+  if (!askOpen) return;
+  await api('/resolve', { method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({ id: askOpen.id, decision }) });
+  askOpen = null;
+  document.getElementById('ask-modal').style.display = 'none';
+}
+document.getElementById('ask-allow').onclick = () => resolveAsk('allow');
+document.getElementById('ask-deny').onclick  = () => resolveAsk('deny');
+setInterval(pollPending, 1000);
+
 loadConfig()
   .then(loadClusters)
   .then(() => { refreshSessions(); refreshAudit(); setInterval(refreshSessions, 2000); setInterval(refreshAudit, 3000); });
